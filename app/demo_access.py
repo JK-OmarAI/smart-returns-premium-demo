@@ -63,7 +63,10 @@ async def hosted_boundary(request, call_next):
         )
     elif method in {"GET", "HEAD"} and (path in READ_PATHS or re.fullmatch(CASE_PATH, path)):
         response = await call_next(request)
-    elif method == "POST" and (path == "/api/cases" or re.fullmatch(CASE_PATH + "/review", path)):
+    elif method == "POST" and (
+        path in {"/api/cases", "/api/simulate", "/api/simulate-policy"}
+        or re.fullmatch(CASE_PATH + "/review", path)
+    ):
         length = request.headers.get("content-length", "")
         if (request.headers.get("x-demo-write") != "1"
                 or request.headers.get("sec-fetch-site") not in {None, "same-origin"}
