@@ -10,7 +10,12 @@ from typing import Any
 import uuid
 
 from app.config import DB_PATH, PROJECT_ROOT
-from app.policy_engine import evaluate_return_request, load_policy
+from app.policy_engine import (
+    _days_since_delivery,
+    _normalize_policy,
+    evaluate_return_request,
+    load_policy,
+)
 from app.response_generator import generate_response_drafts
 
 SYNTHETIC_ORDERS_PATH = PROJECT_ROOT / "data" / "synthetic_orders.json"
@@ -317,7 +322,169 @@ def _hydrate_case(row: sqlite3.Row) -> dict[str, Any]:
     d["prefers_exchange"] = bool(d["prefers_exchange"])
     d["rule_checks"] = json.loads(d.pop("rule_checks_json"))
     d["financial_impact"] = json.loads(d.pop("financial_impact_json"))
+    if "delivered_at" in d and "created_at" in d:
+        d["days_since_delivery"] = _days_since_delivery(d["delivered_at"], d["created_at"])
     return d
+
+
+def simulate_return_case(
+    request_data: dict[str, Any],
+    *,
+    db_path: Path | None = None,
+    policy: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Run deterministic policy and financial simulation without persisting to SQLite."""
+    active_policy = policy or load_policy()
+    order_number = str(request_data.get("order_number", "")).strip()
+    if not order_number:
+        raise ValueError("order_number is required")
+
+    with db_conn(db_path) as con:
+        order_row = con.execute(
+            "SELECT * FROM synthetic_orders WHERE order_number = ?",
+            (order_number,),
+        ).fetchone()
+        if order_row is None:
+            raise KeyError(f"Synthetic order '{order_number}' not found")
+        order = dict(order_row)
+
+    evaluation = evaluate_return_request(order, request_data, active_policy)
+    drafts = generate_response_drafts(order, request_data, evaluation, active_policy)
+    return {
+        "order": order,
+        "days_since_delivery": _days_since_delivery(str(order["delivered_at"])),
+        "eligibility": evaluation.eligibility,
+        "recommended_action": evaluation.recommended_action,
+        "priority": evaluation.priority,
+        "summary_reason": evaluation.summary_reason,
+        "rule_checks": evaluation.rule_checks,
+        "financial_impact": evaluation.financial_impact,
+        "draft_en": drafts["draft_en"],
+        "draft_ar": drafts["draft_ar"],
+        "preferred_language": drafts["preferred_language"],
+    }
+
+
+def _aggregate_metrics(cases: list[dict[str, Any]]) -> dict[str, Any]:
+    total = len(cases)
+    pending = sum(1 for c in cases if c.get("status") == "PENDING_HUMAN_REVIEW")
+    eligible_or_exchange = sum(1 for c in cases if c["eligibility"] in {"ELIGIBLE", "EXCHANGE_RECOMMENDED"})
+    exchange_opps = sum(
+        1 for c in cases
+        if c["eligibility"] == "EXCHANGE_RECOMMENDED" or c.get("status") == "EXCHANGE_APPROVED"
+    )
+    by_status: dict[str, int] = {}
+    by_eligibility: dict[str, int] = {}
+    by_reason: dict[str, int] = {}
+    by_channel: dict[str, int] = {}
+    financial_cents: dict[str, dict[str, int]] = {}
+    exchange_credit_cents = 0
+
+    for c in cases:
+        status = c.get("status", "PENDING_HUMAN_REVIEW")
+        by_status[status] = by_status.get(status, 0) + 1
+        eligibility = c["eligibility"]
+        by_eligibility[eligibility] = by_eligibility.get(eligibility, 0) + 1
+        by_reason[c["reason"]] = by_reason.get(c["reason"], 0) + 1
+        channel = c.get("channel") or "Direct"
+        by_channel[channel] = by_channel.get(channel, 0) + 1
+        amounts = financial_cents.setdefault(eligibility, {"refund_exposure": 0, "exchange_retention": 0})
+        impact = c["financial_impact"]
+        if eligibility != "INELIGIBLE":
+            amounts["refund_exposure"] += round(impact["refund_exposure"] * 100)
+        if eligibility in {"EXCHANGE_RECOMMENDED", "CONDITIONAL_REVIEW"}:
+            amounts["exchange_retention"] += round(impact["net_retained_if_exchanged"] * 100)
+            exchange_credit_cents += round(impact["exchange_credit"] * 100)
+
+    return {
+        "total_cases": total,
+        "pending_human_review": pending,
+        "reviewed_cases": total - pending,
+        "high_priority_cases": sum(1 for c in cases if c.get("priority") == "HIGH"),
+        "auto_validated_rate": round((eligible_or_exchange / total) * 100, 1) if total else 0.0,
+        "exchange_opportunities": exchange_opps,
+        "refund_exposure_total": sum(row["refund_exposure"] for row in financial_cents.values()) / 100,
+        "exchange_retention_potential": sum(row["exchange_retention"] for row in financial_cents.values()) / 100,
+        "exchange_credit_total": exchange_credit_cents / 100,
+        "by_status": by_status,
+        "by_eligibility": by_eligibility,
+        "by_reason": by_reason,
+        "by_channel": by_channel,
+        "financial_by_eligibility": {
+            eligibility: {name: cents / 100 for name, cents in amounts.items()}
+            for eligibility, amounts in financial_cents.items()
+        },
+    }
+
+
+def simulate_policy_impact(
+    policy_data: dict[str, Any],
+    *,
+    db_path: Path | None = None,
+) -> dict[str, Any]:
+    """Evaluate all current synthetic cases under a candidate policy without persisting changes."""
+    candidate_policy = _normalize_policy(policy_data)
+    cases = list_cases(db_path=db_path)
+    baseline = _aggregate_metrics(cases)
+
+    simulated_cases: list[dict[str, Any]] = []
+    case_shifts: list[dict[str, Any]] = []
+    for c in cases:
+        order = {
+            "order_number": c["order_number"],
+            "customer_name": c["customer_name"],
+            "item_name": c["item_name"],
+            "item_category": c["item_category"],
+            "order_amount": c["order_amount"],
+            "delivered_at": c["delivered_at"],
+        }
+        req = {
+            "reason": c["reason"],
+            "item_condition": c["item_condition"],
+            "has_photo_evidence": c["has_photo_evidence"],
+            "prefers_exchange": c["prefers_exchange"],
+            "requested_at": c["created_at"],
+        }
+        ev = evaluate_return_request(order, req, candidate_policy)
+        simulated_cases.append({
+            **c,
+            "eligibility": ev.eligibility,
+            "recommended_action": ev.recommended_action,
+            "priority": ev.priority,
+            "financial_impact": ev.financial_impact,
+        })
+        if (
+            ev.eligibility != c["eligibility"]
+            or ev.recommended_action != c["recommended_action"]
+            or ev.priority != c["priority"]
+        ):
+            case_shifts.append({
+                "case_id": c["case_id"],
+                "order_number": c["order_number"],
+                "customer_name": c["customer_name"],
+                "item_name": c["item_name"],
+                "before_eligibility": c["eligibility"],
+                "after_eligibility": ev.eligibility,
+                "before_action": c["recommended_action"],
+                "after_action": ev.recommended_action,
+                "before_priority": c["priority"],
+                "after_priority": ev.priority,
+            })
+
+    simulated = _aggregate_metrics(simulated_cases)
+    return {
+        "policy": candidate_policy,
+        "baseline": baseline,
+        "simulated": simulated,
+        "deltas": {
+            "retention_delta": round(simulated["exchange_retention_potential"] - baseline["exchange_retention_potential"], 2),
+            "refund_delta": round(simulated["refund_exposure_total"] - baseline["refund_exposure_total"], 2),
+            "exchange_credit_delta": round(simulated["exchange_credit_total"] - baseline["exchange_credit_total"], 2),
+            "auto_validated_delta": round(simulated["auto_validated_rate"] - baseline["auto_validated_rate"], 1),
+            "changed_cases_count": len(case_shifts),
+        },
+        "case_shifts": case_shifts,
+    }
 
 
 def list_cases(
@@ -440,39 +607,8 @@ def review_case(
 
 def dashboard_summary(db_path: Path | None = None) -> dict[str, Any]:
     cases = list_cases(db_path=db_path)
-    total = len(cases)
-    pending = sum(1 for c in cases if c["status"] == "PENDING_HUMAN_REVIEW")
-    eligible_or_exchange = sum(1 for c in cases if c["eligibility"] in {"ELIGIBLE", "EXCHANGE_RECOMMENDED"})
-    exchange_opps = sum(1 for c in cases if c["eligibility"] == "EXCHANGE_RECOMMENDED" or c["status"] == "EXCHANGE_APPROVED")
-    by_status: dict[str, int] = {}
-    by_eligibility: dict[str, int] = {}
-    by_reason: dict[str, int] = {}
-    financial_cents: dict[str, dict[str, int]] = {}
-    for c in cases:
-        by_status[c["status"]] = by_status.get(c["status"], 0) + 1
-        eligibility = c["eligibility"]
-        by_eligibility[eligibility] = by_eligibility.get(eligibility, 0) + 1
-        by_reason[c["reason"]] = by_reason.get(c["reason"], 0) + 1
-        amounts = financial_cents.setdefault(eligibility, {"refund_exposure": 0, "exchange_retention": 0})
-        impact = c["financial_impact"]
-        if eligibility != "INELIGIBLE":
-            amounts["refund_exposure"] += round(impact["refund_exposure"] * 100)
-        if eligibility in {"EXCHANGE_RECOMMENDED", "CONDITIONAL_REVIEW"}:
-            amounts["exchange_retention"] += round(impact["net_retained_if_exchanged"] * 100)
-
+    metrics = _aggregate_metrics(cases)
     return {
-        "total_cases": total,
-        "pending_human_review": pending,
-        "auto_validated_rate": round((eligible_or_exchange / total) * 100, 1) if total else 0.0,
-        "exchange_opportunities": exchange_opps,
-        "refund_exposure_total": sum(row["refund_exposure"] for row in financial_cents.values()) / 100,
-        "exchange_retention_potential": sum(row["exchange_retention"] for row in financial_cents.values()) / 100,
-        "by_status": by_status,
-        "by_eligibility": by_eligibility,
-        "by_reason": by_reason,
-        "financial_by_eligibility": {
-            eligibility: {name: cents / 100 for name, cents in amounts.items()}
-            for eligibility, amounts in financial_cents.items()
-        },
+        **metrics,
         "synthetic_notice": "100% synthetic demo dataset — no live customer PII or external messaging.",
     }

@@ -21,6 +21,8 @@ from app.store import (
     refresh_pending_policy_exceptions,
     review_case,
     seed_demo_data,
+    simulate_policy_impact,
+    simulate_return_case,
 )
 
 
@@ -119,13 +121,18 @@ def api_get_case(case_id: str) -> dict[str, Any]:
     return {"case": case}
 
 
-@app.post("/api/cases", status_code=201)
-def api_create_case(payload: ReturnIntakeRequest) -> dict[str, Any]:
+def _validate_hosted_intake(payload: ReturnIntakeRequest) -> None:
     if hosted_mode() and (
-        payload.customer_note or payload.reason not in INTAKE_REASONS
+        payload.customer_note
+        or payload.reason not in INTAKE_REASONS
         or payload.item_condition not in INTAKE_CONDITIONS
     ):
         raise HTTPException(status_code=400, detail="Use the preset synthetic intake fields.")
+
+
+@app.post("/api/cases", status_code=201)
+def api_create_case(payload: ReturnIntakeRequest) -> dict[str, Any]:
+    _validate_hosted_intake(payload)
     try:
         created = create_return_case(payload.model_dump())
     except KeyError as exc:
@@ -133,6 +140,27 @@ def api_create_case(payload: ReturnIntakeRequest) -> dict[str, Any]:
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     return {"case": created}
+
+
+@app.post("/api/simulate")
+def api_simulate_case(payload: ReturnIntakeRequest) -> dict[str, Any]:
+    _validate_hosted_intake(payload)
+    try:
+        simulation = simulate_return_case(payload.model_dump())
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {"simulation": simulation}
+
+
+@app.post("/api/simulate-policy")
+def api_simulate_policy(payload: PolicyUpdateRequest) -> dict[str, Any]:
+    try:
+        simulation = simulate_policy_impact(payload.model_dump())
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {"simulation": simulation}
 
 
 @app.post("/api/cases/{case_id}/review")
