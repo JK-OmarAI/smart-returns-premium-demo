@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en" dir="ltr" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>Smart Returns</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script defer src="/static/locale.js"></script>
+  <script defer src="/static/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main" data-t="skip">Skip to content</a>
+  <div class="shell">
+    <aside class="sidebar">
+      <a href="#overview" class="brand" aria-label="Smart Returns">
+        <span class="brand-symbol" data-icon="return" aria-hidden="true"></span>
+        <span><strong>Smart Returns</strong><small data-t="workspace">Merchant workspace</small></span>
+      </a>
+      <nav class="nav" data-label="navigation">
+        <button type="button" data-view="overview" aria-controls="overview" aria-current="page"><span data-icon="grid"></span><span data-t="overview">Overview</span></button>
+        <button type="button" data-view="queue" aria-controls="queue"><span data-icon="queue"></span><span data-t="queue">Case queue</span></button>
+        <button type="button" data-view="intake" aria-controls="intake"><span data-icon="plus"></span><span data-t="intake">New return</span></button>
+        <button type="button" data-view="policy" aria-controls="policy"><span data-icon="shield"></span><span data-t="policy">Policy rules</span></button>
+      </nav>
+      <footer class="sidebar-foot">
+        <span class="live-dot" aria-hidden="true"></span>
+        <div><strong data-t="sandbox">Demo workspace</strong><small data-t="noIntegrations">External integrations disabled</small></div>
+      </footer>
+    </aside>
+
+    <main id="main" class="main" tabindex="-1">
+      <header class="toolbar">
+        <span class="breadcrumb"><span data-t="workspace">Merchant workspace</span><span aria-hidden="true">/</span><strong id="viewName">Overview</strong></span>
+        <div class="toolbar-actions">
+          <button type="button" class="quiet-button" id="localeToggle" lang="ar" aria-label="العربية">العربية</button>
+          <span class="theme-control">
+            <button type="button" class="quiet-button theme-button" id="themeToggle" aria-describedby="themeHint">
+              <span id="themeIcon" data-icon="sun" aria-hidden="true"></span><span id="themeLabel">Light mode</span>
+            </button>
+            <span class="tooltip" role="tooltip" id="themeHint">Switch to light mode</span>
+          </span>
+        </div>
+      </header>
+
+      <div class="content">
+        <div id="notice" class="notice" role="alert" hidden>
+          <p id="noticeMessage"></p><button type="button" class="quiet-button" id="retryBtn" data-t="retry" hidden>Try again</button>
+        </div>
+        <p id="announcement" class="sr-only" role="status"></p>
+
+        <section id="overview" aria-labelledby="overviewTitle">
+          <div class="overview-hero">
+            <div>
+              <span class="sample-tag"><span aria-hidden="true"></span><span data-t="synthetic">Synthetic demo</span></span>
+              <h1 id="overviewTitle" data-t="overviewTitle">Returns overview</h1>
+              <p data-t="overviewIntro">Monitor returns, review policy exceptions, and compare potential exchange and refund outcomes.</p>
+            </div>
+            <button type="button" class="button primary" id="tourBtn"><span data-icon="play"></span><span data-t="guided">Guided demo</span></button>
+          </div>
+          <div id="overviewData" aria-busy="true">
+            <div class="kpis">
+              <article class="kpi"><span class="metric-icon sky" data-icon="queue"></span><p data-t="totalCases">Return cases</p><strong id="kpiTotal">—</strong><small data-t="allCases">All synthetic cases</small></article>
+              <article class="kpi"><span class="metric-icon gold" data-icon="clock"></span><p data-t="pending">Pending review</p><strong id="kpiPending">—</strong><small data-t="awaitingDecision">Awaiting a human decision</small></article>
+              <article class="kpi"><span class="metric-icon sky" data-icon="shield"></span><p data-t="policyFit">Standard policy fit</p><strong id="kpiValidated">—</strong><small data-t="policyFitNote">Eligible or exchange recommended</small></article>
+              <article class="kpi"><span class="metric-icon green" data-icon="return"></span><p data-t="retention">Exchange retention potential</p><strong id="kpiRetention">—</strong><small data-t="syntheticEstimate">Synthetic estimate</small></article>
+              <article class="kpi"><span class="metric-icon lilac" data-icon="wallet"></span><p data-t="refunds">Refund exposure</p><strong id="kpiExposure">—</strong><small data-t="syntheticEstimate">Synthetic estimate</small></article>
+            </div>
+            <div class="section-heading"><h2 data-t="analytics">Case analytics</h2><p data-t="analyticsNote">Calculated from the current synthetic cases. Financial values are illustrative.</p></div>
+            <div class="chart-grid">
+              <article class="card chart-card" aria-labelledby="reasonTitle"><header><h3 id="reasonTitle" data-t="reasons">Return reasons</h3><p data-t="reasonsNote">Cases grouped by the reported reason</p></header><ul class="chart" id="reasonChart"></ul></article>
+              <article class="card chart-card" aria-labelledby="distributionTitle"><header><h3 id="distributionTitle" data-t="distribution">Case distribution</h3><p data-t="distributionNote">Cases grouped by policy eligibility</p></header><ul class="chart" id="distributionChart"></ul></article>
+              <article class="card chart-card" aria-labelledby="exchangeTitle"><header><h3 id="exchangeTitle" data-t="retention">Exchange retention potential</h3><p data-t="exchangeChartNote">Order value potentially retained on exchange</p></header><ul class="chart" id="exchangeChart"></ul></article>
+              <article class="card chart-card" aria-labelledby="refundTitle"><header><h3 id="refundTitle" data-t="refunds">Refund exposure</h3><p data-t="refundChartNote">Potential refunds across cases without a standard decline</p></header><ul class="chart" id="refundChart"></ul></article>
+            </div>
+          </div>
+        </section>
+
+        <section id="queue" aria-labelledby="queueTitle" hidden>
+          <header class="view-heading"><div><h1 id="queueTitle" data-t="queue">Case queue</h1><p data-t="queueIntro">Inspect recommendations, review drafts, and record decisions.</p></div><button type="button" class="button primary" data-go="intake"><span data-icon="plus"></span><span data-t="intake">New return</span></button></header>
+          <div class="queue-layout">
+            <section class="card queue-card" aria-labelledby="queueListTitle">
+              <header class="card-heading"><h2 id="queueListTitle" data-t="returnCases">Return cases</h2><span id="caseCount" class="count"></span></header>
+              <div class="filters">
+                <label class="search-field"><span data-icon="search" aria-hidden="true"></span><input type="search" id="searchInput" data-label="searchLabel" data-placeholder="searchPlaceholder" placeholder="Search cases"></label>
+                <select id="statusFilter" data-label="status"><option value="" data-t="allStatuses">All statuses</option></select>
+                <select id="eligibilityFilter" data-label="eligibility"><option value="" data-t="allEligibility">All eligibility</option></select>
+                <select id="priorityFilter" data-label="priority"><option value="" data-t="allPriorities">All priorities</option></select>
+              </div>
+              <p id="queueState" class="empty" role="status" data-t="loadingCases">Loading return cases…</p>
+              <div class="table-wrap" id="caseTableWrap" tabindex="0" data-label="returnCases" hidden>
+                <table class="case-table">
+                  <thead><tr><th scope="col" data-t="case">Case</th><th scope="col" data-t="customerItem">Customer and item</th><th scope="col" data-t="eligibility">Eligibility</th><th scope="col" data-t="status">Status</th><th scope="col" data-t="priority">Priority</th><th scope="col" data-t="amount">Amount</th></tr></thead>
+                  <tbody id="caseTableBody"></tbody>
+                </table>
+              </div>
+            </section>
+
+            <aside class="card detail-card" id="detailPanel" aria-labelledby="reviewTitle">
+              <header class="card-heading"><h2 id="reviewTitle" data-t="review">Case review</h2><span class="metric-icon gold" data-icon="clipboard"></span></header>
+              <p class="empty" id="detailEmpty" role="status" data-t="chooseCase">Select a case to review its recommendation and draft.</p>
+              <div id="detailContent" hidden>
+                <div class="detail-header">
+                  <p class="meta" id="detailOrderMeta"></p>
+                  <h3 id="detailCaseTitle" dir="auto" tabindex="-1"></h3>
+                  <p class="detail-item" id="detailItem" dir="auto"></p>
+                  <div class="badge-row" id="detailBadges"></div>
+                </div>
+                <div class="recommendation">
+                  <span class="metric-icon gold" data-icon="shield"></span>
+                  <div><h4 id="recommendationTitle"></h4><p id="detailRecommendation"></p><small data-t="humanRequired">Human sign-off is required before any customer action.</small></div>
+                </div>
+                <section class="detail-section">
+                  <h4 data-t="customerRequest">Customer request</h4>
+                  <p id="detailReason" class="field-note"></p><p id="detailCustomerNote" class="note" dir="auto"></p>
+                </section>
+                <section class="detail-section">
+                  <h4 data-t="checks">Policy checks</h4>
+                  <ul class="rules" id="detailRuleList"></ul>
+                </section>
+                <section class="detail-section">
+                  <h4 data-t="financial">Illustrative financial impact</h4>
+                  <div class="finance-grid" id="detailFinanceGrid"></div>
+                </section>
+                <section class="detail-section">
+                  <header class="draft-header"><h4 data-t="draft">Response draft</h4><div class="segmented" data-label="draftLanguage"><button type="button" data-lang="en" lang="en">English</button><button type="button" data-lang="ar" lang="ar">العربية</button></div></header>
+                  <textarea id="responseDraftEditor" rows="7" data-label="draft"></textarea>
+                  <input id="reviewerNoteInput" type="text" maxlength="500" data-label="reviewerNote" data-placeholder="reviewerNote" placeholder="Optional internal note">
+                  <div class="review-actions">
+                    <button type="button" class="button primary" data-decision="APPROVE_FOR_SEND" data-t="approveDraft">Approve draft</button>
+                    <button type="button" class="button secondary" data-decision="CONVERT_TO_EXCHANGE" data-t="approveExchange">Approve exchange</button>
+                    <button type="button" class="button secondary" data-decision="REQUEST_INFO" data-t="requestInfo">Request information</button>
+                    <button type="button" class="button secondary" data-decision="ESCALATE" data-t="escalate">Escalate</button>
+                    <button type="button" class="button danger" data-decision="DECLINE" data-t="decline">Decline</button>
+                  </div>
+                  <p class="inline-status" id="reviewToast" role="status"></p>
+                </section>
+                <section class="detail-section">
+                  <h4 data-t="activity">Case activity</h4>
+                  <ol class="timeline" id="detailAuditList"></ol>
+                </section>
+              </div>
+            </aside>
+          </div>
+        </section>
+
+        <section id="intake" aria-labelledby="intakeTitle" hidden>
+          <header class="view-heading"><div><h1 id="intakeTitle" data-t="intake">New return</h1><p data-t="intakeIntro">Use a synthetic order to create a case and generate a reviewable draft.</p></div></header>
+          <div class="card form-card">
+            <div class="scenario-notice" id="scenarioNotice" hidden></div>
+            <form id="intakeForm" class="form-grid">
+              <label><span data-t="syntheticOrder">Synthetic order</span><select id="intakeOrderSelect" required></select></label>
+              <label><span data-t="reason">Return reason</span><select id="intakeReason" required></select></label>
+              <label><span data-t="condition">Item condition</span><select id="intakeCondition" required></select></label>
+              <label><span data-t="draftLanguage">Draft language</span><select id="intakeLanguage"><option value="en" lang="en">English</option><option value="ar" lang="ar">العربية</option></select></label>
+              <label class="checkbox"><input type="checkbox" id="intakePhoto"><span data-t="hasPhoto">Photo evidence available</span></label>
+              <label class="checkbox"><input type="checkbox" id="intakeExchange"><span data-t="wantsExchange">Customer open to exchange</span></label>
+              <label class="wide" id="intakeNoteLabel"><span data-t="customerNote">Customer note</span><textarea id="intakeNote" rows="3" maxlength="1000" dir="auto"></textarea></label>
+              <div class="wide form-actions"><button type="submit" class="button primary" id="createCaseBtn" disabled data-t="evaluate">Evaluate and create case</button></div>
+            </form>
+          </div>
+        </section>
+
+        <section id="policy" aria-labelledby="policyTitle" hidden>
+          <header class="view-heading"><div><h1 id="policyTitle" data-t="policy">Policy rules</h1><p id="policyDescription" data-t="policyIntro">Review the rules used in this synthetic workspace.</p></div></header>
+          <div class="card form-card">
+            <form id="policyForm" class="form-grid">
+              <label><span data-t="merchant">Merchant name</span><input id="polMerchantName" maxlength="120" required dir="auto"></label>
+              <label><span data-t="currency">Currency</span><input id="polCurrency" maxlength="10" required dir="ltr"></label>
+              <label><span data-t="window">Return window (days)</span><input type="number" id="polWindowDays" min="1" max="365" required></label>
+              <label><span data-t="exchangeBonus">Exchange bonus (%)</span><input type="number" id="polExchangeBonus" min="0" max="50" step="0.01" required></label>
+              <label><span data-t="restockingFeePct">Restocking fee (%)</span><input type="number" id="polRestockingFee" min="0" max="50" step="0.01" required></label>
+              <label><span data-t="highThreshold">High-priority value threshold</span><input type="number" id="polHighValue" min="0" step="0.01" required></label>
+              <label class="wide"><span data-t="finalCategories">Final-sale categories (comma separated)</span><input id="polFinalSale" dir="auto"></label>
+              <label class="wide"><span data-t="photoReasons">Reasons requiring photos (comma separated)</span><input id="polPhotoReasons" dir="auto"></label>
+              <div class="wide form-actions"><button type="submit" class="button primary" id="savePolicyBtn" disabled data-t="savePolicy">Save policy rules</button><button type="button" class="button secondary" id="resetDemoBtn" disabled data-t="reset">Reset demo</button><p class="inline-status" id="policyToast" role="status"></p></div>
+            </form>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <dialog id="tourDialog" aria-labelledby="tourTitle">
+    <header class="dialog-header"><div><h2 id="tourTitle" data-t="guided">Guided demo</h2><p data-t="tourIntro">Choose a scenario. The intake form opens with the synthetic case prefilled.</p></div><button type="button" class="quiet-button" id="closeTour" data-label="close"><span data-icon="close"></span></button></header>
+    <div class="scenario-options" id="scenarioOptions"></div>
+  </dialog>
+</body>
+</html>

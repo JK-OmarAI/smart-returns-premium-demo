@@ -1,0 +1,26 @@
+{
+  "merchant_name": "Nile & Loom Demo Store (Synthetic)",
+  "currency": "EGP",
+  "return_window_days": 14,
+  "exchange_bonus_percent": 10,
+  "restocking_fee_percent": 0,
+  "high_value_threshold": 3000,
+  "auto_approve_max_amount": 1500,
+  "final_sale_categories": [
+    "Final Sale",
+    "Intimates",
+    "Personal Care",
+    "Custom Tailored"
+  ],
+  "require_photo_reasons": [
+    "damaged_in_transit",
+    "defective_item",
+    "wrong_item_received"
+  ],
+  "allowed_conditions": [
+    "unopened",
+    "unworn_with_tags",
+    "defective_reported"
+  ],
+  "human_review_required": true
+}

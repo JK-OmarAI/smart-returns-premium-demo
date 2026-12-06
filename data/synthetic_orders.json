@@ -1,0 +1,90 @@
+[
+  {
+    "order_number": "SYN-1001",
+    "customer_name": "Salma Mansour (Synthetic)",
+    "customer_email": "salma.demo@example.invalid",
+    "customer_phone": "+201000000101",
+    "item_name": "Linen Summer Blazer - Sand M",
+    "item_category": "Apparel",
+    "order_amount": 1450,
+    "delivered_days_ago": 4,
+    "channel": "Shopify"
+  },
+  {
+    "order_number": "SYN-1002",
+    "customer_name": "Karim El-Masry (Synthetic)",
+    "customer_email": "karim.demo@example.invalid",
+    "customer_phone": "+201000000102",
+    "item_name": "Leather Chelsea Boots - Size 43",
+    "item_category": "Footwear",
+    "order_amount": 2200,
+    "delivered_days_ago": 3,
+    "channel": "Shopify"
+  },
+  {
+    "order_number": "SYN-1003",
+    "customer_name": "Nourhan Adel (Synthetic)",
+    "customer_email": "nourhan.demo@example.invalid",
+    "customer_phone": "+201000000103",
+    "item_name": "Canvas Weekend Tote",
+    "item_category": "Bags",
+    "order_amount": 980,
+    "delivered_days_ago": 21,
+    "channel": "WooCommerce"
+  },
+  {
+    "order_number": "SYN-1004",
+    "customer_name": "Youssef Tarek (Synthetic)",
+    "customer_email": "youssef.demo@example.invalid",
+    "customer_phone": "+201000000104",
+    "item_name": "Silk Scarf - Archive Edition",
+    "item_category": "Final Sale",
+    "order_amount": 750,
+    "delivered_days_ago": 2,
+    "channel": "Shopify"
+  },
+  {
+    "order_number": "SYN-1005",
+    "customer_name": "Mariam Hassan (Synthetic)",
+    "customer_email": "mariam.demo@example.invalid",
+    "customer_phone": "+201000000105",
+    "item_name": "Ceramic Pour-Over Kettle",
+    "item_category": "Home",
+    "order_amount": 1250,
+    "delivered_days_ago": 5,
+    "channel": "Direct"
+  },
+  {
+    "order_number": "SYN-1006",
+    "customer_name": "طارق عبد الله (بيانات تجريبية)",
+    "customer_email": "tarek.demo@example.invalid",
+    "customer_phone": "+201000000106",
+    "item_name": "حقيبة سفر جلد طبيعي - إصدار رجال الأعمال",
+    "item_category": "Bags",
+    "order_amount": 4200,
+    "delivered_days_ago": 6,
+    "channel": "Shopify"
+  },
+  {
+    "order_number": "SYN-1007",
+    "customer_name": "Hana Sherif (Synthetic)",
+    "customer_email": "hana.demo@example.invalid",
+    "customer_phone": "+201000000107",
+    "item_name": "Cotton Oversized Hoodie - Navy L",
+    "item_category": "Apparel",
+    "order_amount": 1100,
+    "delivered_days_ago": 7,
+    "channel": "Shopify"
+  },
+  {
+    "order_number": "SYN-1008",
+    "customer_name": "Omar Zaki (Synthetic)",
+    "customer_email": "omar.demo@example.invalid",
+    "customer_phone": "+201000000108",
+    "item_name": "Minimalist Leather Wallet",
+    "item_category": "Accessories",
+    "order_amount": 850,
+    "delivered_days_ago": 9,
+    "channel": "WooCommerce"
+  }
+]
