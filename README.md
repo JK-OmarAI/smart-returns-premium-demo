@@ -1,5 +1,7 @@
 # 03 · Smart Returns
 
+![Two reviewers open a case. The first saves a final decision and the old version is rejected with HTTP 409.](docs/overview.png)
+
 V2 · Install the test dependencies with `python -m pip install -r requirements-dev.txt` in a Python 3.11 virtual environment. [Local walkthrough](SETUP.md) · [Regression tests](tests/test_v2.py). The hosted configuration is separate from the local walkthrough.
 
 [JK Automation Collection](https://github.com/JK-OmarAI/automation-portfolio-v2) / V2 · Synthetic lab
