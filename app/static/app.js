@@ -673,6 +673,7 @@ function renderComparisonBar(fin) {
 function renderCase() {
   const c = state.case;
   if (!c) return;
+  enableActions();
   $('detailOrderMeta').textContent = [c.case_id, c.order_number, tChannel(c.channel)].join(' · ');
   $('detailAgeBadge').textContent = c.days_since_delivery != null ? t('daysAgo', { days: num(c.days_since_delivery) }) : '';
   $('detailAgeBadge').hidden = c.days_since_delivery == null;
@@ -764,7 +765,8 @@ function renderOrderSnapshot() {
     return;
   }
   el.hidden = false;
-  const deliveredDays = Math.max(0, Math.round((Date.now() - new Date(o.delivered_at).getTime()) / 86400000));
+  const deliveredDays = o.days_since_delivery ??
+    Math.max(0, Math.round((Date.now() - new Date(o.delivered_at).getTime()) / 86400000));
   el.innerHTML =
     '<div><strong dir="auto">' + esc(o.customer_name) + '</strong><small dir="auto">' +
     esc(o.item_name) + ' · ' + esc(tCat(o.item_category)) + ' · ' + esc(tChannel(o.channel)) + '</small></div>' +
@@ -1008,7 +1010,10 @@ function enableActions() {
   $('createCaseBtn').disabled = state.loading || state.mutating || !state.orders.length;
   $('savePolicyBtn').disabled = state.loading || state.mutating || !state.policy || state.hosted;
   $('resetDemoBtn').disabled = $('savePolicyBtn').disabled;
-  document.querySelectorAll('[data-decision]').forEach((btn) => { btn.disabled = state.mutating; });
+  const locked = !state.case || state.case.status === 'CLOSED';
+  document.querySelectorAll('[data-decision]').forEach((btn) => { btn.disabled = locked || state.mutating; });
+  $('reviewerNoteInput').readOnly = locked || state.hosted;
+  $('responseDraftEditor').readOnly = locked || state.hosted;
 }
 
 async function loadWorkspace() {
@@ -1058,7 +1063,12 @@ async function mutate(action) {
     await action();
     return true;
   } catch (error) {
-    showError(error, 'saveFailed');
+    if (error.status === 409 && state.selected) {
+      const current = state.selected;
+      showError(error, 'reviewConflict', () => selectCase(current, false));
+    } else {
+      showError(error, 'saveFailed');
+    }
     return false;
   } finally {
     state.mutating = false;
@@ -1144,13 +1154,16 @@ async function createCase(event) {
 }
 
 async function reviewCase(decision) {
-  if (!state.case) return;
+  if (!state.case || state.case.status === 'CLOSED') return;
+  if (decision === 'CLOSE' && !window.confirm(t('confirmClose'))) return;
   const caseId = state.case.case_id;
   const payload = state.hosted ? { decision } : {
     decision,
     response_text: $('responseDraftEditor').value,
     reviewer_note: $('reviewerNoteInput').value,
   };
+  if (decision === 'CLOSE') delete payload.response_text;
+  payload.expected_version = state.case.review_version;
   let updated;
   if (!await mutate(async () => {
     ({ case: updated } = await api('/api/cases/' + encodeURIComponent(caseId) + '/review', {

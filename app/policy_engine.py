@@ -92,6 +92,8 @@ def evaluate_return_request(
     order: dict[str, Any],
     request_data: dict[str, Any],
     policy: dict[str, Any],
+    *,
+    days_since_delivery: int | None = None,
 ) -> PolicyEvaluation:
     """Evaluate a synthetic return request against configurable merchant rules."""
     checks: list[dict[str, Any]] = []
@@ -101,16 +103,16 @@ def evaluate_return_request(
     condition = str(request_data.get("item_condition", "")).strip().lower()
     has_photo = bool(request_data.get("has_photo_evidence", False))
     prefers_exchange = bool(request_data.get("prefers_exchange", False))
-    days_elapsed = _days_since_delivery(
-        str(order["delivered_at"]),
-        request_data.get("requested_at"),
-    )
+    days_elapsed = days_since_delivery
+    if days_elapsed is None:
+        days_elapsed = _days_since_delivery(str(order["delivered_at"]), request_data.get("requested_at"))
 
     window_days = int(policy["return_window_days"])
     within_window = days_elapsed <= window_days
     checks.append({
         "rule": "Return Window",
         "passed": within_window,
+        "days_since_delivery": days_elapsed,
         "detail": f"{days_elapsed} days since delivery (limit: {window_days} days).",
     })
 

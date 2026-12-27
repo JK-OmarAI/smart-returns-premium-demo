@@ -1,20 +1,22 @@
+@font-face { font-family: "Space Grotesk"; src: url(fonts/spacegrotesk.woff2) format("woff2"); font-display: swap; font-weight: 400 700; }
+@font-face { font-family: "JetBrains Mono"; src: url(fonts/jetbrainsmono.woff2) format("woff2"); font-display: swap; }
 :root {
   color-scheme: dark;
-  --bg: #0a0c10;
-  --rail: #0d1015;
-  --surface: #12161d;
-  --elevated: #171c25;
-  --inset: #0e1218;
+  --bg: #060608;
+  --rail: #0d0e12;
+  --surface: #13151b;
+  --elevated: #181b22;
+  --inset: #0d0e12;
   --border: rgba(255, 255, 255, 0.085);
   --border-strong: rgba(255, 255, 255, 0.16);
-  --text: #f3f6fa;
-  --muted: #a1acb9;
-  --quiet: #7d8896;
-  --accent: #34d399;
-  --accent-strong: #6ee7b7;
-  --accent-ink: #052218;
-  --accent-bg: rgba(16, 185, 129, 0.14);
-  --accent-edge: rgba(52, 211, 153, 0.34);
+  --text: #f4f4f6;
+  --muted: #b4b9c4;
+  --quiet: #959cab;
+  --accent: #f05661;
+  --accent-strong: #ff8990;
+  --accent-ink: #060608;
+  --accent-bg: rgba(240,86,97,0.12);
+  --accent-edge: rgba(240,86,97,0.34);
   --sky: #60a5fa;
   --sky-bg: rgba(59, 130, 246, 0.15);
   --gold: #fbbf24;
@@ -24,7 +26,7 @@
   --lilac: #a78bfa;
   --lilac-bg: rgba(139, 92, 246, 0.16);
   --neutral-bg: rgba(148, 163, 184, 0.14);
-  --hero-grad: radial-gradient(900px 280px at 92% -10%, rgba(52, 211, 153, 0.16), transparent 60%),
+  --hero-grad: radial-gradient(900px 280px at 92% -10%, rgba(200,30,43,0.12), transparent 60%),
                radial-gradient(600px 240px at 65% 110%, rgba(96, 165, 250, 0.10), transparent 60%),
                linear-gradient(180deg, #131b22 0%, #10151c 100%);
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
@@ -46,11 +48,11 @@
   --text: #0f172a;
   --muted: #475569;
   --quiet: #64748b;
-  --accent: #059669;
-  --accent-strong: #047857;
+  --accent: #ad1828;
+  --accent-strong: #911b24;
   --accent-ink: #ffffff;
-  --accent-bg: #ecfdf5;
-  --accent-edge: #a7f3d0;
+  --accent-bg: #fff3f4;
+  --accent-edge: #ffbec3;
   --sky: #0284c7;
   --sky-bg: #e0f2fe;
   --gold: #b45309;
@@ -73,7 +75,7 @@
 html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0;
-  font-family: "Segoe UI Variable", "Segoe UI", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  font-family: "Space Grotesk", "Segoe UI Variable", "Segoe UI", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   background: var(--bg);
   color: var(--text);
   font-size: 14px;
@@ -81,7 +83,7 @@ body {
   overflow-x: hidden;
 }
 html[lang="ar"] body {
-  font-family: "Segoe UI Variable", "Segoe UI", Tahoma, Arial, system-ui, sans-serif;
+  font-family: Cairo, "Segoe UI Variable", "Segoe UI", Tahoma, Arial, system-ui, sans-serif;
   line-height: 1.65;
 }
 
@@ -128,7 +130,7 @@ svg { display: block; block-size: 18px; inline-size: 18px; flex: none; }
   display: grid; place-items: center;
   inline-size: 36px; block-size: 36px; flex: none;
   border-radius: 10px;
-  background: linear-gradient(135deg, var(--accent) 0%, var(--sky) 100%);
+  background: var(--accent);
   color: #041d15;
   box-shadow: 0 4px 14px rgba(16, 185, 129, 0.25);
 }
@@ -327,7 +329,7 @@ html[dir="rtl"] .flip-back svg { transform: none; }
 /* Tones */
 .sky { --tone: var(--sky); --tone-bg: var(--sky-bg); }
 .gold { --tone: var(--gold); --tone-bg: var(--gold-bg); }
-.green { --tone: var(--accent); --tone-bg: var(--accent-bg); }
+.green { --tone: #45dfa3; --tone-bg: #15362c; }
 .rose { --tone: var(--rose); --tone-bg: var(--rose-bg); }
 .lilac { --tone: var(--lilac); --tone-bg: var(--lilac-bg); }
 .neutral { --tone: var(--muted); --tone-bg: var(--neutral-bg); }
@@ -395,7 +397,7 @@ html[lang="ar"] .kpi-value { letter-spacing: 0; }
   transition: opacity 150ms ease, stroke-width 150ms ease;
 }
 .donut-seg:hover { stroke-width: 21; }
-.donut-seg.green { stroke: var(--accent); }
+.donut-seg.green { stroke: var(--tone); }
 .donut-seg.sky { stroke: var(--sky); }
 .donut-seg.gold { stroke: var(--gold); }
 .donut-seg.rose { stroke: var(--rose); }
@@ -426,7 +428,7 @@ html[lang="ar"] .kpi-value { letter-spacing: 0; }
 .chart-grid-line { stroke: var(--border); stroke-dasharray: 3 3; stroke-width: 1; }
 .chart-axis-text { fill: var(--quiet); font-size: 10.5px; font-variant-numeric: tabular-nums; }
 .chart-val-text { fill: var(--muted); font-size: 10px; font-weight: 650; font-variant-numeric: tabular-nums; }
-.bar-ret { fill: var(--accent); rx: 4; }
+.bar-ret { fill: #35bc87; rx: 4; }
 .bar-ref { fill: var(--rose); rx: 4; }
 .chart-inline-legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--muted); }
 .chart-inline-legend span { display: inline-flex; align-items: center; gap: 6px; }
@@ -452,7 +454,7 @@ html[lang="ar"] .kpi-value { letter-spacing: 0; }
 html[lang="ar"] .sub-block-title { text-transform: none; letter-spacing: 0; }
 .stacked-svg { inline-size: 100%; block-size: 16px; border-radius: 99px; overflow: hidden; }
 .seg-gold { fill: var(--gold); }
-.seg-green { fill: var(--accent); }
+.seg-green { fill: #35bc87; }
 .seg-sky { fill: var(--sky); }
 .seg-lilac { fill: var(--lilac); }
 .seg-rose { fill: var(--rose); }
@@ -869,4 +871,11 @@ dialog::backdrop { background: rgba(4, 7, 12, 0.72); backdrop-filter: blur(3px);
   .nav button[aria-current="page"], .case-item-btn[aria-selected="true"] {
     outline: 2px solid Highlight; outline-offset: -2px;
   }
+}
+
+.mono-meta { font-family: "JetBrains Mono", Consolas, monospace; }
+:root[data-theme="light"] .green { --tone: #126045; --tone-bg: #eef9f4; }
+:root[data-theme="dark"] .badge.green { color: #45dfa3; background: #15362c; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; scroll-behavior: auto !important; transition: none !important; }
 }

@@ -11,18 +11,22 @@ from pydantic import BaseModel, Field
 
 from app.config import STATIC_DIR
 from app.demo_access import hosted_boundary, hosted_mode
-from app.policy_engine import INTAKE_CONDITIONS, INTAKE_REASONS, load_policy, save_policy
+from app.policy_engine import INTAKE_CONDITIONS, INTAKE_REASONS
 from app.store import (
+    DemoResetConflict,
     create_return_case,
-    dashboard_summary,
+    dashboard_state,
+    get_active_policy,
     get_case,
     list_cases,
     list_orders,
     refresh_pending_policy_exceptions,
+    ReviewConflict,
     review_case,
     seed_demo_data,
     simulate_policy_impact,
     simulate_return_case,
+    update_active_policy,
 )
 
 
@@ -37,6 +41,7 @@ class ReturnIntakeRequest(BaseModel):
 
 
 class HumanReviewRequest(BaseModel):
+    expected_version: int | None = Field(default=None, ge=0, strict=True)
     decision: str = Field(..., min_length=2, max_length=40)
     response_text: str | None = Field(default=None, max_length=4000)
     reviewer_note: str = Field(default="", max_length=500)
@@ -64,9 +69,9 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(
-    title="Smart Returns Automation MVP",
+    title="Smart Returns",
     description="Local synthetic-data demonstration for configurable e-commerce returns & human-reviewed responses.",
-    version="1.0.0",
+    version="2.0.0",
     lifespan=lifespan,
 )
 app.middleware("http")(hosted_boundary)
@@ -92,11 +97,7 @@ def index():
 
 @app.get("/api/dashboard")
 def api_dashboard() -> dict[str, Any]:
-    return {
-        "summary": dashboard_summary(),
-        "policy": load_policy(),
-        "hosted": hosted_mode(),
-    }
+    return {**dashboard_state(), "hosted": hosted_mode()}
 
 
 @app.get("/api/orders")
@@ -173,7 +174,10 @@ def api_review_case(case_id: str, payload: HumanReviewRequest) -> dict[str, Any]
             payload.decision,
             response_text=payload.response_text,
             reviewer_note=payload.reviewer_note,
+            expected_version=payload.expected_version,
         )
+    except ReviewConflict as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
     except KeyError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except ValueError as exc:
@@ -183,13 +187,13 @@ def api_review_case(case_id: str, payload: HumanReviewRequest) -> dict[str, Any]
 
 @app.get("/api/policy")
 def api_get_policy() -> dict[str, Any]:
-    return {"policy": load_policy()}
+    return {"policy": get_active_policy()}
 
 
 @app.put("/api/policy")
 def api_update_policy(payload: PolicyUpdateRequest) -> dict[str, Any]:
     try:
-        saved = save_policy(payload.model_dump())
+        saved = update_active_policy(payload.model_dump())
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     return {"policy": saved}
@@ -197,5 +201,8 @@ def api_update_policy(payload: PolicyUpdateRequest) -> dict[str, Any]:
 
 @app.post("/api/demo/reset")
 def api_reset_demo() -> dict[str, Any]:
-    seed_demo_data(force=True)
-    return {"status": "reset_complete", "summary": dashboard_summary()}
+    try:
+        summary = seed_demo_data(force=True)
+    except DemoResetConflict as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    return {"status": "reset_complete", "summary": summary}
