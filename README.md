@@ -8,6 +8,29 @@ V2 · Install the test dependencies with `python -m pip install -r requirements-
 
 A reviewer can explore a different exchange policy without changing open returns. The dashboard compares the refund and exchange paths, then leaves the final wording and decision with a person.
 
+<!-- BW-VA1 -->
+## Workflow map
+
+The policy suggests an action. A reviewer decides what to record. The demo does not issue refunds.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/visual-architecture/workflow-dark.png">
+  <img src="docs/visual-architecture/workflow-light.png" alt="Smart Returns · Return request → Policy checks → Save case → Human review" width="100%">
+</picture>
+
+[Light SVG](docs/visual-architecture/workflow-light.svg) · [Dark SVG](docs/visual-architecture/workflow-dark.svg) · [Source references](docs/visual-architecture/SOURCES.md) · [Editable data](docs/visual-architecture/diagram.json)
+
+<details>
+<summary>System architecture</summary>
+
+![Smart Returns components and boundaries](docs/visual-architecture/architecture.png)
+
+[Open architecture SVG](docs/visual-architecture/architecture.svg)
+
+</details>
+
+<!-- /BW-VA1 -->
+
 ## Reproduce locally
 
 Use the [collection environment](requirements-dev.txt) and run from this directory.

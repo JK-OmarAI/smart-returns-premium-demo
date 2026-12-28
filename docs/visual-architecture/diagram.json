@@ -1,0 +1,312 @@
+{
+  "title": "Smart Returns",
+  "context": "SYNTHETIC ORDERS  /  DEMO",
+  "summary": "The policy suggests an action. A reviewer decides what to record. The demo does not issue refunds.",
+  "references": {
+    "1": {
+      "title": "Intake",
+      "spans": [
+        {
+          "file": "app/server.py",
+          "start": 125,
+          "end": 156
+        },
+        {
+          "file": "app/store.py",
+          "start": 325,
+          "end": 355
+        }
+      ]
+    },
+    "2": {
+      "title": "Evaluation",
+      "spans": [
+        {
+          "file": "app/policy_engine.py",
+          "start": 91,
+          "end": 257
+        },
+        {
+          "file": "app/store.py",
+          "start": 346,
+          "end": 400
+        }
+      ]
+    },
+    "3": {
+      "title": "Review",
+      "spans": [
+        {
+          "file": "app/store.py",
+          "start": 646,
+          "end": 715
+        },
+        {
+          "file": "app/server.py",
+          "start": 167,
+          "end": 184
+        }
+      ]
+    },
+    "4": {
+      "title": "Preview",
+      "spans": [
+        {
+          "file": "app/store.py",
+          "start": 415,
+          "end": 450
+        },
+        {
+          "file": "app/server.py",
+          "start": 146,
+          "end": 164
+        }
+      ]
+    },
+    "5": {
+      "title": "Interface",
+      "spans": [
+        {
+          "file": "app/static/app.js",
+          "start": 1,
+          "end": 1405
+        },
+        {
+          "file": "app/server.py",
+          "start": 98,
+          "end": 124
+        },
+        {
+          "file": "app/store.py",
+          "start": 61,
+          "end": 95
+        }
+      ]
+    }
+  },
+  "flow": [
+    {
+      "icon": "text",
+      "label": "Return request",
+      "detail": "Find demo order",
+      "sources": [
+        "1"
+      ]
+    },
+    {
+      "icon": "sliders",
+      "label": "Policy checks",
+      "detail": "Recommend action",
+      "sources": [
+        "2"
+      ]
+    },
+    {
+      "icon": "db",
+      "label": "Save case",
+      "detail": "English + Arabic drafts",
+      "sources": [
+        "2",
+        "5"
+      ]
+    },
+    {
+      "icon": "person",
+      "label": "Human review",
+      "detail": "Log decision",
+      "sources": [
+        "3",
+        "5"
+      ]
+    }
+  ],
+  "branches": [
+    {
+      "parent": 0,
+      "condition": "Invalid request",
+      "icon": "stop",
+      "label": "Reject intake",
+      "detail": "400 or 404",
+      "sources": [
+        "1"
+      ]
+    },
+    {
+      "parent": 1,
+      "condition": "Policy flags",
+      "icon": "search",
+      "label": "Request proof",
+      "detail": "Or flag high value",
+      "sources": [
+        "2"
+      ]
+    },
+    {
+      "parent": 2,
+      "condition": "Case created",
+      "icon": "clock",
+      "label": "Await review",
+      "detail": "No automatic refund",
+      "sources": [
+        "2",
+        "5"
+      ]
+    },
+    {
+      "parent": 3,
+      "condition": "Stale or closed",
+      "icon": "lock",
+      "label": "Block update",
+      "detail": "HTTP 409",
+      "sources": [
+        "3"
+      ]
+    }
+  ],
+  "routes": [],
+  "architecture": [
+    {
+      "name": "Case creation",
+      "nodes": [
+        {
+          "icon": "person",
+          "label": "Demo interface",
+          "detail": "Choose a test order",
+          "sources": [
+            "5",
+            "1",
+            "2"
+          ]
+        },
+        {
+          "icon": "code",
+          "label": "FastAPI",
+          "detail": "Check intake",
+          "sources": [
+            "5",
+            "1",
+            "2"
+          ]
+        },
+        {
+          "icon": "db",
+          "label": "SQLite",
+          "detail": "Save case and drafts",
+          "sources": [
+            "5",
+            "1",
+            "2"
+          ]
+        }
+      ],
+      "note": "Policy rules consider the return window, item condition, evidence and value."
+    },
+    {
+      "name": "What-if preview",
+      "nodes": [
+        {
+          "icon": "sliders",
+          "label": "Proposed change",
+          "detail": "Request simulation",
+          "sources": [
+            "4",
+            "5"
+          ]
+        },
+        {
+          "icon": "search",
+          "label": "Policy engine",
+          "detail": "Evaluate the scenario",
+          "sources": [
+            "4",
+            "5"
+          ]
+        },
+        {
+          "icon": "chart",
+          "label": "Preview",
+          "detail": "Compare outcomes",
+          "sources": [
+            "4",
+            "5"
+          ]
+        }
+      ],
+      "note": "Simulation returns a preview without saving a new case or changing the active policy."
+    },
+    {
+      "name": "Review",
+      "nodes": [
+        {
+          "icon": "review",
+          "label": "Reviewer action",
+          "detail": "Send case version",
+          "sources": [
+            "3",
+            "5"
+          ]
+        },
+        {
+          "icon": "shield",
+          "label": "Store guard",
+          "detail": "Check current state",
+          "sources": [
+            "3",
+            "5"
+          ]
+        },
+        {
+          "icon": "db",
+          "label": "Case history",
+          "detail": "Append event",
+          "sources": [
+            "3",
+            "5"
+          ]
+        }
+      ],
+      "note": "A closed case cannot be edited. The interface submits an expected version to detect stale edits."
+    }
+  ],
+  "social": {
+    "icon": "review",
+    "title": [
+      "Two reviewers,",
+      "one return."
+    ],
+    "items": [
+      {
+        "icon": "text",
+        "label": "Start with a demo order",
+        "detail": "Check the request against the policy.",
+        "sources": [
+          "1",
+          "2",
+          "3"
+        ]
+      },
+      {
+        "icon": "bubble",
+        "label": "Draft a response",
+        "detail": "Prepare English and Arabic wording.",
+        "sources": [
+          "1",
+          "2",
+          "3"
+        ]
+      },
+      {
+        "icon": "lock",
+        "label": "Protect the decision",
+        "detail": "Reject a stale edit or a closed case.",
+        "sources": [
+          "1",
+          "2",
+          "3"
+        ]
+      }
+    ]
+  },
+  "revision": "182b643ad9b51153d7cf8ec4f229b40e365f1204",
+  "visibility": "Public"
+}
